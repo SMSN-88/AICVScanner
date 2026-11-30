@@ -17,7 +17,7 @@
         <h1>New CV Scan</h1>
         <p>Upload your CV and paste the job description to get your AI match score.</p>
     </div>
-
+    <p class="hint">Scans remaining on this demo: <strong>@remainingScans</strong> of @ScanService.MaxScansPerUser</p>
     @if (!string.IsNullOrEmpty(errorMessage))
     {
         <div class="alert-error">@errorMessage</div>
@@ -58,7 +58,7 @@
 
             <div class="scan-action">
                 <button class="btn-scan" @onclick="RunScan"
-                disabled="@(isScanning || selectedFile == null || string.IsNullOrWhiteSpace(jobDescription))">
+                disabled="@(isScanning || remainingScans <= 0 || selectedFile == null || string.IsNullOrWhiteSpace(jobDescription))">
             @if (isScanning)
             {
                 <span class="scanning-anim"> Analysing with AI...</span>
@@ -83,6 +83,17 @@
     private string jobDescription = "";
     private bool isScanning = false;
     private string errorMessage = "";
+
+    private int remainingScans = ScanService.MaxScansPerUser;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        var user = await UserManager.GetUserAsync(authState.User);
+        if (user != null)
+            remainingScans = await ScanService.GetRemainingScansAsync(user.Id);
+    }
+
 
     private void OnFileSelected(InputFileChangeEventArgs e)
     {

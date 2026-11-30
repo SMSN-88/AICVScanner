@@ -1,0 +1,5 @@
+K7Y!L3EW4MUw!hx
+
+
+
+Server=tcp:cvscanner-sql-samson.database.windows.net,1433;Initial Catalog=CVScanner;Persist Security Info=False;User ID=cvadmin;Password={K7Y!L3EW4MUw!hx};MultipleActiveResultSets=False;Encrypt=True;TrustServerCertificate=False;Connection Timeout=60;

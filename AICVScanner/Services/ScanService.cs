@@ -19,7 +19,17 @@ namespace AICVScanner.Services;
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly IHttpContextAccessor _httpContextAccessor;
 
-        public ScanService(AppDbContext db, CvParserService parser, OpenAiService openAi, UserManager<ApplicationUser> userManager, IHttpContextAccessor httpContextAccessor)
+
+    public const int MaxScansPerUser = 5;
+    private const int MaxCvChars = 15000;
+    private const int MaxJobChars = 8000;
+
+    public async Task<int> GetRemainingScansAsync(string userId)
+    {
+        var used = await _db.ScanResults.CountAsync(s => s.UserId == userId);
+        return Math.Max(0, MaxScansPerUser - used);
+    }
+    public ScanService(AppDbContext db, CvParserService parser, OpenAiService openAi, UserManager<ApplicationUser> userManager, IHttpContextAccessor httpContextAccessor)
         {
             _db = db;
             _parser = parser;
@@ -30,8 +40,21 @@ namespace AICVScanner.Services;
 
         public async Task<ScanResult> RunScanAsync(string userId, IBrowserFile file, string jobDescription)
         {
-            var extractText = await _parser.ExtractTextAsync(file);
-            var cvDoc = new CvDocument
+
+        if (await GetRemainingScansAsync(userId) <= 0)
+            throw new InvalidOperationException(
+                $"You've used all {MaxScansPerUser} scans available on this demo.");
+
+        jobDescription = jobDescription.Length > MaxJobChars
+            ? jobDescription[..MaxJobChars]
+            : jobDescription;
+
+        var extractText = await _parser.ExtractTextAsync(file);
+        if (extractText.Length > MaxCvChars)
+            extractText = extractText[..MaxCvChars];
+
+        var cvDoc = new CvDocument
+
             {
                 UserId = userId,
                 FileName = file.Name,
@@ -55,6 +78,7 @@ namespace AICVScanner.Services;
             _db.ScanResults.Add(scanResult);
             await _db.SaveChangesAsync();
             return scanResult;
+
         }
 
         public async Task<List<ScanResult>> GetUserScanAsync(string userId)
